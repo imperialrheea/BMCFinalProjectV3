@@ -7,6 +7,7 @@ import 'package:ecommerce_app/screens/product_detail_screen.dart';
 import 'package:ecommerce_app/providers/cart_provider.dart';
 import 'package:ecommerce_app/screens/cart_screen.dart';
 import 'package:provider/provider.dart';
+import 'package:ecommerce_app/screens/order_history_screen.dart'; // ✅ My Orders screen import
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({Key? key}) : super(key: key);
@@ -35,11 +36,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
       if (doc.exists && doc.data() != null) {
         setState(() {
-          _userRole = doc.data()!['role'];
+          _userRole = doc.data()!['role'] ?? 'user';
         });
       }
     } catch (e) {
-      print("Error fetching user role: $e");
+      debugPrint("Error fetching user role: $e");
     }
   }
 
@@ -47,7 +48,7 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       await FirebaseAuth.instance.signOut();
     } catch (e) {
-      print("Error signing out: $e");
+      debugPrint("Error signing out: $e");
     }
   }
 
@@ -55,28 +56,67 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(_currentUser != null
-            ? 'Welcome, ${_currentUser!.email}'
-            : 'Home'),
+        title: Text(
+          _currentUser != null
+              ? 'Welcome, ${_currentUser!.email}'
+              : 'Home',
+        ),
         actions: [
-          Consumer<CartProvider>(
-            builder: (context, cart, child) {
-              return Badge(
-                label: Text(cart.itemCount.toString()),
-                isLabelVisible: cart.itemCount > 0,
-                child: IconButton(
-                  icon: const Icon(Icons.shopping_cart),
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (context) => const CartScreen(),
-                      ),
-                    );
-                  },
+          // 🧾 My Orders Icon
+          IconButton(
+            icon: const Icon(Icons.receipt_long),
+            tooltip: 'My Orders',
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (context) => const OrderHistoryScreen(),
                 ),
               );
             },
           ),
+
+          // 🛒 Cart Icon with Badge
+          Consumer<CartProvider>(
+            builder: (context, cart, child) {
+              return Stack(
+                alignment: Alignment.topRight,
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.shopping_cart),
+                    tooltip: 'Cart',
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (context) => const CartScreen(),
+                        ),
+                      );
+                    },
+                  ),
+                  if (cart.itemCount > 0)
+                    Positioned(
+                      right: 6,
+                      top: 6,
+                      child: Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: const BoxDecoration(
+                          color: Colors.red,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Text(
+                          cart.itemCount.toString(),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+
+          // ⚙️ Admin Panel (only visible to admin)
           if (_userRole == 'admin')
             IconButton(
               icon: const Icon(Icons.admin_panel_settings),
@@ -89,6 +129,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 );
               },
             ),
+
+          // 🚪 Logout
           IconButton(
             icon: const Icon(Icons.logout),
             tooltip: 'Logout',
@@ -96,6 +138,8 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
+
+      // 🛍️ Product Grid
       body: StreamBuilder<QuerySnapshot>(
         stream: FirebaseFirestore.instance
             .collection('products')
@@ -132,9 +176,9 @@ class _HomeScreenState extends State<HomeScreen> {
               final productData = productDoc.data() as Map<String, dynamic>;
 
               return ProductCard(
-                productName: productData['name'],
-                price: productData['price'],
-                imageUrl: productData['imageUrl'],
+                productName: productData['name'] ?? 'Unnamed Product',
+                price: productData['price'] ?? 0.0,
+                imageUrl: productData['imageUrl'] ?? '',
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute(

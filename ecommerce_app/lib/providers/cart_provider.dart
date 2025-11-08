@@ -1,4 +1,5 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 class CartItem {
   final String id;
@@ -12,40 +13,58 @@ class CartItem {
     required this.price,
     this.quantity = 1,
   });
+
+  Map<String, dynamic> toMap() {
+    return {
+      'id': id,
+      'name': name,
+      'price': price,
+      'quantity': quantity,
+    };
+  }
 }
 
 class CartProvider with ChangeNotifier {
   final List<CartItem> _items = [];
-  List<CartItem> get items => _items;
+  final List<Map<String, dynamic>> _orderHistory = [];
+  bool isLoading = false;
+  bool isPlacingOrder = false;
 
-  int get itemCount {
-    int total = 0;
-    for (var item in _items) {
-      total += item.quantity;
-    }
-    return total;
-  }
+  List<CartItem> get cartItems => _items;
+
+  List<Map<String, dynamic>> get orderHistory => _orderHistory;
 
   double get totalPrice {
-    double total = 0.0;
-    for (var item in _items) {
-      total += (item.price * item.quantity);
-    }
-    return total;
+    return _items.fold(0, (sum, item) => sum + (item.price * item.quantity));
   }
 
-  void addItems(String id, String name, double price) {
-    var index = _items.indexWhere((item) => item.id == id);
+  int get itemCount => _items.length;
 
-    if (index != -1) {
+  void addItem(CartItem item) {
+    final index = _items.indexWhere((i) => i.id == item.id);
+    if (index >= 0) {
       _items[index].quantity++;
     } else {
-      _items.add(CartItem(id: id, name: name, price: price));
+      _items.add(item);
     }
     notifyListeners();
   }
+
   void removeItem(String id) {
     _items.removeWhere((item) => item.id == id);
     notifyListeners();
+  }
+
+  void clearCart() {
+    _items.clear();
+    notifyListeners();
+  }
+
+  Future<void> placeOrder(BuildContext context) async {
+    if (_items.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Your cart is empty!')),
+      );
+    }
   }
 }

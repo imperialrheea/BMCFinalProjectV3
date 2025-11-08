@@ -7,17 +7,17 @@ class ProductDetailScreen extends StatelessWidget {
   final String productId;
 
   const ProductDetailScreen({
-    super.key,
+    Key? key,
     required this.productData,
     required this.productId,
-  });
+  }) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
-    final String name = productData['name'];
-    final String description = productData['description'];
-    final String image = productData['imageUrl'];
-    final double price = productData['price'];
+    final String name = productData['name'] as String;
+    final String description = productData['description'] as String;
+    final String image = productData['imageUrl'] as String;
+    final double price = (productData['price'] as num).toDouble();
 
     final cart = Provider.of<CartProvider>(context, listen: false);
 
@@ -33,18 +33,25 @@ class ProductDetailScreen extends StatelessWidget {
               image,
               height: 300,
               fit: BoxFit.cover,
-
-              loadingBuilder: (context, child, loadingProgress) {
-                if (loadingProgress == null) return child;
+              loadingBuilder: (BuildContext context, Widget child,
+                  ImageChunkEvent? loadingProgress) {
+                if (loadingProgress == null) {
+                  return child;
+                }
                 return const SizedBox(
                   height: 300,
-                  child: Center(child: CircularProgressIndicator()),
+                  child: Center(
+                    child: CircularProgressIndicator(),
+                  ),
                 );
               },
-              errorBuilder: (context, error, stackTrace) {
+              errorBuilder:
+                  (BuildContext context, Object error, StackTrace? stackTrace) {
                 return const SizedBox(
                   height: 300,
-                  child: Center(child: Icon(Icons.broken_image, size: 100)),
+                  child: Center(
+                    child: Icon(Icons.broken_image, size: 100),
+                  ),
                 );
               },
             ),
@@ -61,20 +68,17 @@ class ProductDetailScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 8),
-
                   Text(
                     '₱${price.toStringAsFixed(2)}',
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.w600,
                       color: Colors.deepPurple,
                     ),
                   ),
                   const SizedBox(height: 16),
-
                   const Divider(thickness: 1),
                   const SizedBox(height: 16),
-
                   Text(
                     'About this item',
                     style: Theme.of(context).textTheme.titleLarge,
@@ -88,10 +92,13 @@ class ProductDetailScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 30),
-
                   ElevatedButton.icon(
                     onPressed: () {
-                      cart.addItems(productId, name, price);
+                      cart.addItem(CartItem(
+                        id: productId,
+                        name: name,
+                        price: price,
+                      ));
 
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
